@@ -12,7 +12,7 @@
 
 [![android](https://img.shields.io/badge/Download_for_Android-FFA726?style=for-the-badge&logoColor=1A0E00&logo=android)](https://github.com/rajendra7169/alya/releases/latest) [![windows](https://img.shields.io/badge/Download_for_Windows-FFA726?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzFBMEUwMCIgZD0iTTEuNSAzLjkgMTAuMiAyLjd2OC42SDEuNXpNMTEuNCAyLjU1IDIyLjUgMXYxMC4zSDExLjR6TTEuNSAxMi43aDguN3Y4LjZMMS41IDIwLjF6TTExLjQgMTIuN0gyMi41VjIzbC0xMS4xLTEuNTV6Ii8+PC9zdmc+)](https://github.com/rajendra7169/alya-desktop/releases/latest) [![linux](https://img.shields.io/badge/Download_for_Linux-FFA726?style=for-the-badge&logoColor=1A0E00&logo=linux)](https://github.com/rajendra7169/alya-desktop/releases/latest) [![iphone](https://img.shields.io/badge/Download_for_iPhone-FFA726?style=for-the-badge&logoColor=1A0E00&logo=apple)](https://github.com/rajendra7169/alya-ios/releases/latest)
 
-**[alya website](https://rajendra7169.github.io/alya/)** · downloads and screenshots for every platform
+**[alya website](https://riynkkazis.github.io/alya/)** · downloads and screenshots for every platform
 
 [![License](https://img.shields.io/badge/license-GPL--3.0-FFA726.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-iOS%2017%2B-FFA726)
@@ -47,7 +47,7 @@ you want the source.
 | **Linux**<br><sub>deb, AppImage or tar.gz</sub> | [rajendra7169/alya-desktop](https://github.com/rajendra7169/alya-desktop) |
 | **iPhone**<br><sub>sideloaded</sub> | [rajendra7169/alya-ios](https://github.com/rajendra7169/alya-ios) **← you are here** · ▶ [how to install (video)](https://youtu.be/H0TF7mbJVbM) |
 
-Screenshots, install guides and everything else: **[alya website](https://rajendra7169.github.io/alya/)**
+Screenshots, install guides and everything else: **[alya website](https://riynkkazis.github.io/alya/)**
 
 ---
 
