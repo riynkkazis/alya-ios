@@ -10,7 +10,7 @@
 
 **Download it now** — one click, straight from the newest release.
 
-[![android](https://img.shields.io/badge/Download_for_Android-FFA726?style=for-the-badge&logoColor=1A0E00&logo=android)](https://github.com/rajendra7169/alya/releases/latest) [![windows](https://img.shields.io/badge/Download_for_Windows-FFA726?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzFBMEUwMCIgZD0iTTEuNSAzLjkgMTAuMiAyLjd2OC42SDEuNXpNMTEuNCAyLjU1IDIyLjUgMXYxMC4zSDExLjR6TTEuNSAxMi43aDguN3Y4LjZMMS41IDIwLjF6TTExLjQgMTIuN0gyMi41VjIzbC0xMS4xLTEuNTV6Ii8+PC9zdmc+)](https://github.com/rajendra7169/alya-desktop/releases/latest) [![linux](https://img.shields.io/badge/Download_for_Linux-FFA726?style=for-the-badge&logoColor=1A0E00&logo=linux)](https://github.com/rajendra7169/alya-desktop/releases/latest) [![iphone](https://img.shields.io/badge/Download_for_iPhone-FFA726?style=for-the-badge&logoColor=1A0E00&logo=apple)](https://github.com/rajendra7169/alya-ios/releases/latest)
+[![android](https://img.shields.io/badge/Download_for_Android-FFA726?style=for-the-badge&logoColor=1A0E00&logo=android)](https://github.com/riynkkazis/alya/releases/latest) [![windows](https://img.shields.io/badge/Download_for_Windows-FFA726?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzFBMEUwMCIgZD0iTTEuNSAzLjkgMTAuMiAyLjd2OC42SDEuNXpNMTEuNCAyLjU1IDIyLjUgMXYxMC4zSDExLjR6TTEuNSAxMi43aDguN3Y4LjZMMS41IDIwLjF6TTExLjQgMTIuN0gyMi41VjIzbC0xMS4xLTEuNTV6Ii8+PC9zdmc+)](https://github.com/riynkkazis/alya-desktop/releases/latest) [![linux](https://img.shields.io/badge/Download_for_Linux-FFA726?style=for-the-badge&logoColor=1A0E00&logo=linux)](https://github.com/riynkkazis/alya-desktop/releases/latest) [![iphone](https://img.shields.io/badge/Download_for_iPhone-FFA726?style=for-the-badge&logoColor=1A0E00&logo=apple)](https://github.com/riynkkazis/alya-ios/releases/latest)
 
 **[alya website](https://riynkkazis.github.io/alya/)** · downloads and screenshots for every platform
 
@@ -42,10 +42,10 @@ you want the source.
 
 | Platform | Source |
 |---|---|
-| **Android**<br><sub>phones and tablets</sub> | [rajendra7169/alya](https://github.com/rajendra7169/alya) |
-| **Windows**<br><sub>installer</sub> | [rajendra7169/alya-desktop](https://github.com/rajendra7169/alya-desktop) |
-| **Linux**<br><sub>deb, AppImage or tar.gz</sub> | [rajendra7169/alya-desktop](https://github.com/rajendra7169/alya-desktop) |
-| **iPhone**<br><sub>sideloaded</sub> | [rajendra7169/alya-ios](https://github.com/rajendra7169/alya-ios) **← you are here** · ▶ [how to install (video)](https://youtu.be/H0TF7mbJVbM) |
+| **Android**<br><sub>phones and tablets</sub> | [riynkkazis/alya](https://github.com/riynkkazis/alya) |
+| **Windows**<br><sub>installer</sub> | [riynkkazis/alya-desktop](https://github.com/riynkkazis/alya-desktop) |
+| **Linux**<br><sub>deb, AppImage or tar.gz</sub> | [riynkkazis/alya-desktop](https://github.com/riynkkazis/alya-desktop) |
+| **iPhone**<br><sub>sideloaded</sub> | [riynkkazis/alya-ios](https://github.com/riynkkazis/alya-ios) **← you are here** · ▶ [how to install (video)](https://youtu.be/H0TF7mbJVbM) |
 
 Screenshots, install guides and everything else: **[alya website](https://riynkkazis.github.io/alya/)**
 
@@ -133,7 +133,7 @@ YouTube are removed from it. You install it yourself, free, with SideStore:
 > The same steps install **any `.ipa`** on iPhone.
 
 In short: install SideStore once from a computer with **iloader**, then take
-`Alya.ipa` from the **[latest release](https://github.com/rajendra7169/alya-ios/releases/latest)**
+`Alya.ipa` from the **[latest release](https://github.com/riynkkazis/alya-ios/releases/latest)**
 and open it in SideStore.
 
 - iOS 17.0 or newer is required.
@@ -203,6 +203,6 @@ the Android and desktop builds of Alya, but none of their code.
 
 Made with ❤️ by **Riyank Azis** in Kathmandu, Nepal
 
-[Website](https://www.rajendrapandey.info.np/) · [GitHub](https://github.com/rajendra7169) · [Instagram](https://www.instagram.com/raja.indra7169)
+[Website](https://www.rajendrapandey.info.np/) · [GitHub](https://github.com/riynkkazis) · [Instagram](https://www.instagram.com/raja.indra7169)
 
 </div>
