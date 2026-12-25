@@ -397,7 +397,7 @@ enum Lyrics {
         comps.queryItems = items
         guard let url = comps.url else { return [] }
         var req = URLRequest(url: url)
-        req.setValue("Alya iOS (github.com/rajendra7169/alya-ios)", forHTTPHeaderField: "User-Agent")
+        req.setValue("Alya iOS (github.com/riynkkazis/alya-ios)", forHTTPHeaderField: "User-Agent")
 
         guard let (data, _) = try? await URLSession.shared.data(for: req),
               let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
