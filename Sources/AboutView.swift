@@ -9,11 +9,11 @@ struct AboutView: View {
 
     private let website = URL(string: "https://www.riynkkazis.github.io/alya/")!
     private let github = URL(string: "https://github.com/riynkkazis")!
-    private let instagram = URL(string: "https://www.instagram.com/raja.indra7169")!
+    private let instagram = URL(string: "https://www.instagram.com/riynkk_/")!
     private let avatar = URL(string: "https://github.com/riynkkazis.png")!
 
     private let aboutMe = """
-        I'm Riyank Azis, an independent app developer from Nepal who loves \
+        I'm Riyank Azis, an independent app developer who loves \
         turning ideas into polished, everyday experiences. Alya is my take on \
         music streaming — fast, beautiful and personal — crafted from the ground \
         up. I care about the little details that make an app feel effortless, and \
