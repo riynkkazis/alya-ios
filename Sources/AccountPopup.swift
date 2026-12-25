@@ -187,8 +187,8 @@ struct AccountPopup: View {
             DeveloperAppsView()
             Spacer().frame(height: 10)
             HStack(spacing: 8) {
-                developerLink("Website", "https://rajendrapandey.info.np")
-                developerLink("GitHub", "https://github.com/rajendra7169")
+                developerLink("Website", "https://riynkkazis.github.io/alya")
+                developerLink("GitHub", "https://github.com/riynkkazis")
             }
             Spacer().frame(height: 4)
         }
