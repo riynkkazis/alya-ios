@@ -12,7 +12,7 @@ import UIKit
 /// facts about someone's device and posts them is the sort of thing this one
 /// exists not to be, even when the facts are dull.
 enum BugReport {
-    private static let owner = "rajendra7169"
+    private static let owner = "riynkkazis"
     private static let repo = "alya-ios"
     private static let email = "riynkkazis@gmail.com"
 
