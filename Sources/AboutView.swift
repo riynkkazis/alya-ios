@@ -7,10 +7,10 @@ struct AboutView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showCoffee = false
 
-    private let website = URL(string: "https://www.rajendrapandey.info.np/")!
-    private let github = URL(string: "https://github.com/rajendra7169")!
+    private let website = URL(string: "https://www.riynkkazis.github.io/alya/")!
+    private let github = URL(string: "https://github.com/riynkkazis")!
     private let instagram = URL(string: "https://www.instagram.com/raja.indra7169")!
-    private let avatar = URL(string: "https://github.com/rajendra7169.png")!
+    private let avatar = URL(string: "https://github.com/riynkkazis.png")!
 
     private let aboutMe = """
         I'm Riyank Azis, an independent app developer from Nepal who loves \
