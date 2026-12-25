@@ -1,0 +1,681 @@
+import SwiftUI
+
+/// Explore — the search experience.
+///
+/// Idle it shows recent-search chips over browse tiles; typing brings live
+/// suggestions (playable songs first, then completed queries, with matching
+/// history above both); submitting runs the full song search.
+struct SearchView: View {
+    @Environment(\.palette) private var palette
+    @ObservedObject var player: Player
+    /// True when pushed from Home's search pill rather than shown as the tab —
+    /// the nav bar is hidden either way, so we need our own way back.
+    var pushed = false
+    @ObservedObject private var history = SearchHistory.shared
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var query = ""
+    @State private var results: [Track] = []
+    /// Albums, artists and playlists — the non-song tabs, which open a page.
+    @State private var cards: [HomeItem] = []
+    // Everything to begin with. The mixed answer is the right first guess, and
+    // narrowing is what you do once you know what you did not find.
+    @State private var scope: YouTube.SearchScope = .everything
+    @State private var cardRoute: HomeItem?
+    @State private var artistRoute: ArtistRoute?
+    /// A YouTube link pasted into the box, so a shared link is one tap away.
+    private var pastedLink: YouTubeLink? { YouTubeLink.parse(query) }
+    @State private var suggestions: [String] = []
+    @State private var suggestedSongs: [Track] = []
+    @State private var moods: [MoodItem] = []
+    @State private var searching = false
+    @State private var didSearch = false
+    @State private var moodRoute: MoodItem?
+    /// Cancels an in-flight suggestion fetch when another keystroke lands.
+    @State private var suggestTask: Task<Void, Never>?
+    /// Set while `run` rewrites the field, so its own edit isn't treated as typing.
+    @State private var suppressSuggest = false
+
+    @FocusState private var fieldFocused: Bool
+
+    private var trimmed: String { query.trimmingCharacters(in: .whitespaces) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            searchField
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    // A pasted link beats any search for it — the words in a
+                    // YouTube URL are not a useful query.
+                    if let link = pastedLink {
+                        linkRow(link)
+                    }
+                    if didSearch, !trimmed.isEmpty, pastedLink == nil {
+                        scopePicker
+                    }
+                    if searching {
+                        SkeletonTrackList(rows: 8).padding(.top, 8)
+                    } else if scope == .everything, !results.isEmpty || !cards.isEmpty {
+                        mixedResults
+                    } else if scope.isPlayable, !results.isEmpty {
+                        resultRows
+                    } else if !scope.isPlayable, !cards.isEmpty {
+                        cardRows
+                    } else if didSearch, !trimmed.isEmpty {
+                        Text("No results")
+                            .font(.rym(14))
+                            .foregroundStyle(palette.onSurfaceVariant)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 40)
+                    } else if !trimmed.isEmpty {
+                        suggestionList
+                    } else {
+                        idleContent
+                    }
+                }
+                .playerBottomPadding()
+            }
+            // Swipe the results to put the keyboard away.
+            .scrollDismissesKeyboard(.immediately)
+        }
+        .background(palette.scaffold.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(item: $moodRoute) { MoodDetailView(mood: $0, player: player) }
+        .navigationDestination(item: $cardRoute) { PlaylistView(item: $0, player: player) }
+        .navigationDestination(item: $artistRoute) {
+            ArtistView(browseId: $0.browseId, player: player)
+        }
+        .task { if moods.isEmpty { moods = await YouTube.moods() } }
+    }
+
+    // MARK: Field
+
+    private var searchField: some View {
+        HStack(spacing: 12) {
+            if pushed {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.rym(17, .semibold))
+                        .foregroundStyle(palette.onSurface)
+                }
+            } else {
+                Image(systemName: "magnifyingglass")
+                    .accessibilityLabel("Search")
+                    .font(.rym(18))
+                    .foregroundStyle(palette.onSurfaceVariant)
+            }
+
+            TextField("Songs, artists, albums…", text: $query)
+                .font(.rym(16))
+                .foregroundStyle(palette.onSurface)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .submitLabel(.search)
+                .focused($fieldFocused)
+                .onSubmit { run(trimmed) }
+                .onChange(of: query) {
+                    if suppressSuggest { suppressSuggest = false } else { suggest() }
+                }
+
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                    results = []
+                    suggestions = []
+                    suggestedSongs = []
+                    didSearch = false
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .accessibilityLabel("Clear search")
+                        .font(.rym(18))
+                        .foregroundStyle(palette.onSurfaceVariant)
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
+        .background(palette.onSurface.opacity(0.08))
+        .clipShape(Capsule())
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
+    }
+
+    // MARK: Idle — recent searches, then somewhere to go
+
+    @ViewBuilder private var idleContent: some View {
+        if !history.queries.isEmpty {
+            HStack {
+                Text("Recent searches")
+                    .font(.rym(18, .bold))
+                    .foregroundStyle(palette.onSurface)
+                Spacer()
+                Button("Clear") { history.clear() }
+                    .font(.rym(13, .semibold))
+                    .foregroundStyle(palette.accent)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 10)
+
+ // Chips, as the recent-search row does — ✕ removes one.
+            FlowChips(items: Array(history.queries.prefix(12))) { entry in
+                run(entry)
+            } onDelete: { entry in
+                history.remove(entry)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 18)
+        }
+
+        if !moods.isEmpty {
+            Text("Browse")
+                .font(.rym(18, .bold))
+                .foregroundStyle(palette.onSurface)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
+
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12),
+                                GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                ForEach(moods.prefix(12)) { mood in
+                    browseTile(mood)
+                }
+            }
+            .padding(.horizontal, 16)
+        } else if history.queries.isEmpty {
+            Text("Search for a song, artist or album")
+                .font(.rym(14))
+                .foregroundStyle(palette.onSurfaceVariant)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 80)
+        }
+    }
+
+    /// A browse tile sized by the grid, so it can't use the fixed-width card.
+    private func browseTile(_ mood: MoodItem) -> some View {
+        let seed = Color(hex: mood.colorARGB & 0xFFFFFF)
+        return Button { moodRoute = mood } label: {
+            Text(mood.title)
+                .font(.rym(14, .bold))
+                .foregroundStyle(seed.isLight ? .black : .white)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, minHeight: 84, alignment: .bottomLeading)
+                .padding(14)
+                .background(
+                    LinearGradient(colors: [seed.mixed(with: .white, 0.24), seed],
+                                   startPoint: .top, endPoint: .bottom),
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Typing — songs first, then queries
+
+    @ViewBuilder private var suggestionList: some View {
+        let matches = history.matching(trimmed)
+
+        ForEach(matches, id: \.self) { entry in
+            suggestionRow(entry, icon: "clock.arrow.circlepath") { run(entry) }
+        }
+
+        // Playable results lead: tapping one starts music instead of another search.
+        ForEach(suggestedSongs.prefix(6)) { song in
+            SongRow(track: song, player: player) {
+                history.add(trimmed)
+                player.play([song], startAt: 0)
+                player.showFullPlayer = true
+            }
+            .padding(.leading, 16)
+            .padding(.vertical, 6)
+            .buttonStyle(.plain)
+        }
+
+        if !suggestedSongs.isEmpty, !suggestions.isEmpty {
+            Divider().overlay(palette.separator)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+        }
+
+        ForEach(suggestions.filter { s in !matches.contains(s) }, id: \.self) { suggestion in
+            suggestionRow(suggestion, icon: "magnifyingglass") { run(suggestion) }
+        }
+
+        if suggestedSongs.isEmpty, suggestions.isEmpty, didSearch {
+            Text("No results")
+                .font(.rym(14))
+                .foregroundStyle(palette.onSurfaceVariant)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 60)
+        }
+    }
+
+    private func suggestionRow(_ text: String, icon: String,
+                               action: @escaping () -> Void) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon)
+                .font(.rym(17))
+                .foregroundStyle(palette.onSurfaceVariant)
+                .frame(width: 24)
+            Text(text)
+                .font(.rym(15))
+                .foregroundStyle(palette.onSurface)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            // Lets you refine a suggestion instead of running it as-is.
+            Button {
+                query = text
+                suggest()
+            } label: {
+                Image(systemName: "arrow.up.left")
+                    .font(.rym(14))
+                    .foregroundStyle(palette.onSurfaceVariant)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: action)
+    }
+
+    /// Both halves of an unfiltered search, songs above places.
+    ///
+    /// Songs first because a search is usually for something to play; the
+    /// albums, artists and playlists follow rather than being dropped, which is
+    /// the whole point of asking without a filter.
+    @ViewBuilder
+    private var mixedResults: some View {
+        if !results.isEmpty {
+            resultRows
+        }
+        if !cards.isEmpty {
+            if !results.isEmpty {
+                Text("Albums, artists and playlists")
+                    .font(.rym(12, .semibold))
+                    .foregroundStyle(palette.onSurfaceVariant)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 18)
+                    .padding(.bottom, 6)
+            }
+            cardRows
+        }
+    }
+
+    private var resultRows: some View {
+        ForEach(Array(results.enumerated()), id: \.element.id) { index, track in
+            SongRow(track: track, player: player) {
+                player.play(results, startAt: index)
+                player.showFullPlayer = true
+            }
+            .padding(.leading, 16)
+            .padding(.vertical, 6)
+        }
+    }
+
+    // MARK: Actions
+
+    /// Debounced so a fast typist fires one request, not one per keystroke.
+    private func suggest() {
+        suggestTask?.cancel()
+        results = []
+        let q = trimmed
+        guard !q.isEmpty else {
+            suggestions = []
+            suggestedSongs = []
+            didSearch = false
+            return
+        }
+        suggestTask = Task {
+            try? await Task.sleep(nanoseconds: 220_000_000)
+            guard !Task.isCancelled else { return }
+            let found = await YouTube.searchSuggestions(q)
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                suggestions = found.queries
+                suggestedSongs = found.songs
+                didSearch = true
+            }
+        }
+    }
+
+    private func run(_ text: String) {
+        let q = text.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return }
+        suggestTask?.cancel()
+        suppressSuggest = true
+        query = q
+        history.add(q)
+        fieldFocused = false
+        searching = true
+        didSearch = true
+        scope = .everything
+        cards = []
+        Task {
+            let found = await YouTube.search(q)
+            await MainActor.run {
+                results = found
+                searching = false
+            }
+        }
+    }
+}
+
+// MARK: - Shared links
+
+extension SearchView {
+    /// The "open this link" row. Paste a YouTube or YouTube Music URL — from a
+    /// message, Safari, the YouTube app — and it opens here instead of being
+    /// searched for as text.
+    @ViewBuilder func linkRow(_ link: YouTubeLink) -> some View {
+        Button {
+            open(link)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "link")
+                    .font(.rym(18, .semibold))
+                    .foregroundStyle(palette.onAccent)
+                    .frame(width: 44, height: 44)
+                    .background(palette.accent)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(link.browseId == nil ? "Open this song" : "Open this playlist")
+                        .font(.rym(15, .semibold))
+                        .foregroundStyle(palette.onSurface)
+                    Text("From the link you pasted")
+                        .font(.rym(12))
+                        .foregroundStyle(palette.onSurfaceVariant)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.rym(12, .semibold))
+                    .foregroundStyle(palette.onSurfaceVariant.opacity(0.6))
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    func open(_ link: YouTubeLink) {
+        fieldFocused = false
+        switch link {
+        case .song(let videoId):
+            searching = true
+            Task {
+                // Resolve the id to a real track through the related feed, which
+                // names it; a bare id has no title or artwork to show.
+                let found = await YouTube.related(videoId: videoId)
+                    .flatMap(\.items)
+                    .compactMap { $0.videoId == videoId ? $0.asTrack : nil }
+                    .first
+                let track = found ?? Track(videoId: videoId, title: "Shared song",
+                                           artist: "", thumbnail: "", duration: 0)
+                await MainActor.run {
+                    searching = false
+                    query = ""
+                    player.play([track], startAt: 0)
+                    player.showFullPlayer = true
+                }
+            }
+        case .playlist:
+            guard let browseId = link.browseId else { return }
+            query = ""
+            cardRoute = HomeItem(title: "Shared playlist", subtitle: "",
+                                 thumbnail: "", videoId: nil,
+                                 browseId: browseId, isCircular: false)
+        }
+    }
+}
+
+// MARK: - Scope
+
+extension SearchView {
+    /// The four YouTube Music search tabs. Songs play; the rest open a page.
+    private var scopePicker: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(YouTube.SearchScope.allCases) { option in
+                    let active = option == scope
+                    Text(option.title)
+                        .font(.system(size: 13, weight: active ? .bold : .medium))
+                        .foregroundStyle(active ? palette.onAccent : palette.onSurfaceVariant)
+                        .padding(.horizontal, 16).padding(.vertical, 8)
+                        .background(active ? AnyShapeStyle(palette.accent)
+                                           : AnyShapeStyle(palette.surfaceHigh))
+                        .clipShape(Capsule())
+                        .contentShape(Capsule())
+                        .onTapGesture {
+                            guard option != scope else { return }
+                            scope = option
+                            runScopeSearch()
+                        }
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .padding(.vertical, 10)
+    }
+
+    private var cardRows: some View {
+        LazyVStack(spacing: 0) {
+            ForEach(cards) { card in
+                Button {
+                    // An artist opens their channel; an album or playlist opens
+                    // its track list.
+                    if scope == .artists, let id = card.browseId {
+                        artistRoute = ArtistRoute(browseId: id)
+                    } else {
+                        cardRoute = card
+                    }
+                } label: {
+                    HStack(spacing: 12) {
+                        RemoteImage(url: card.thumbnailURL, size: 52) {
+                            palette.onSurface.opacity(0.10)
+                        }
+                        .frame(width: 52, height: 52)
+                        .clipShape(card.isCircular
+                                   ? AnyShape(Circle())
+                                   : AnyShape(RoundedRectangle(cornerRadius: 8)))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(card.title)
+                                .font(.subheadline).foregroundStyle(palette.onSurface)
+                                .lineLimit(1)
+                            if !card.subtitle.isEmpty {
+                                Text(card.subtitle)
+                                    .font(.caption).foregroundStyle(palette.onSurfaceVariant)
+                                    .lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.rym(12, .semibold))
+                            .foregroundStyle(palette.onSurfaceVariant.opacity(0.6))
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 6)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    /// Re-run the current query against the selected tab.
+    private func runScopeSearch() {
+        let q = trimmed
+        guard !q.isEmpty else { return }
+        searching = true
+        Task {
+            if scope.isPlayable {
+                let found = await YouTube.search(q, scope: scope)
+                await MainActor.run { results = found; cards = []; searching = false }
+            } else if scope == .everything {
+                // The mixed answer holds both kinds at once, so both halves are
+                // asked for and shown together rather than one being thrown
+                // away for not matching the tab.
+                async let songs = YouTube.search(q, scope: .everything)
+                async let pages = YouTube.searchCards(q, scope: .everything)
+                let (found, browsable) = await (songs, pages)
+                await MainActor.run { results = found; cards = browsable; searching = false }
+            } else {
+                let found = await YouTube.searchCards(q, scope: scope)
+                await MainActor.run { cards = found; results = []; searching = false }
+            }
+        }
+    }
+}
+
+/// A wrapping row of removable chips, used for the recent-search row.
+struct FlowChips: View {
+    @Environment(\.palette) private var palette
+    let items: [String]
+    let onTap: (String) -> Void
+    let onDelete: (String) -> Void
+
+    var body: some View {
+        // Simple greedy wrap: SwiftUI has no flow layout before iOS 16's Layout
+        // protocol, and rows of short chips lay out fine measured by character
+        // count against the available width.
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(rows().enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 8) {
+                    ForEach(row, id: \.self) { chip(for: $0) }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
+    private func chip(for entry: String) -> some View {
+        HStack(spacing: 6) {
+            Text(entry)
+                .font(.rym(13, .medium))
+                .foregroundStyle(palette.onSurface)
+                .lineLimit(1)
+            Button { onDelete(entry) } label: {
+                Image(systemName: "xmark")
+                    .font(.rym(10, .bold))
+                    .foregroundStyle(palette.onSurfaceVariant)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 10)
+        .padding(.vertical, 8)
+        .background(palette.onSurface.opacity(0.06))
+        .clipShape(Capsule())
+        .contentShape(Capsule())
+        .onTapGesture { onTap(entry) }
+    }
+
+    /// Pack chips into rows of roughly a screen's width.
+    private func rows() -> [[String]] {
+        var out: [[String]] = []
+        var current: [String] = []
+        var width = 0
+        for entry in items {
+            let cost = entry.count + 5
+            if width + cost > 38, !current.isEmpty {
+                out.append(current)
+                current = []
+                width = 0
+            }
+            current.append(entry)
+            width += cost
+        }
+        if !current.isEmpty { out.append(current) }
+        return out
+    }
+}
+
+/// One search-result row: art, title, artist.
+struct TrackRow: View {
+    @Environment(\.palette) private var palette
+    let track: Track
+
+    var body: some View {
+        HStack(spacing: 12) {
+            RemoteImage(url: track.thumbnailURL, size: 52) {
+                if track.thumbnailURL == nil {
+                    ArtPlaceholder()
+                } else {
+                    palette.onSurface.opacity(0.10)
+                }
+            }
+            .frame(width: 52, height: 52)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(track.title)
+                    .font(.subheadline).foregroundStyle(palette.onSurface)
+                    .lineLimit(1)
+                Text(track.artist)
+                    .font(.caption).foregroundStyle(palette.onSurfaceVariant)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            DownloadRing(videoId: track.videoId)
+        }
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+    }
+}
+
+/// The ring on a row that's downloading. It observes Downloads on its own so a
+/// progress tick invalidates this 18pt view and not the whole list row.
+struct DownloadRing: View {
+    @Environment(\.palette) private var palette
+    @ObservedObject private var downloads = Downloads.shared
+    let videoId: String
+
+    var body: some View {
+        if downloads.state(videoId) == .downloading {
+            let value = downloads.progress[videoId] ?? 0
+            ZStack {
+                Circle()
+                    .stroke(palette.onSurfaceVariant.opacity(0.25), lineWidth: 2.5)
+                Circle()
+                    // A sliver always shows, so the ring reads as "started"
+                    // rather than empty while the first range is in flight.
+                    .trim(from: 0, to: max(value, 0.03))
+                    .stroke(palette.accent,
+                            style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.easeOut(duration: 0.25), value: value)
+            }
+            .frame(width: 18, height: 18)
+            .padding(.leading, 6)
+            .transition(.opacity)
+        }
+    }
+}
+
+
+/// A tappable song row with its ⋮ menu. The menu has to sit BESIDE the button,
+/// not inside its label, or the button swallows the tap — so every list uses
+/// this instead of composing the two itself.
+struct SongRow: View {
+    let track: Track
+    @ObservedObject var player: Player
+    var trailingPadding: CGFloat = 8
+    let onTap: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: onTap) { TrackRow(track: track) }
+                .buttonStyle(.plain)
+            SongRowMenu(track: track, player: player)
+                .padding(.trailing, trailingPadding)
+        }
+    }
+}
+
+
+/// `navigationDestination(item:)` needs something Identifiable, and a bare
+/// browseId String isn't.
+struct ArtistRoute: Identifiable, Hashable {
+    let browseId: String
+    var id: String { browseId }
+}
