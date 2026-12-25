@@ -30,7 +30,7 @@ extension BugReport {
 
     /// The longest report: fits a WhatsApp message (65,536) and any clipboard with room to spare.
     private static let longestReport = 30_000
-    private static let reportOwner = "rajendra7169"
+    private static let reportOwner = "riynkkazis"
     private static let reportRepo = "alya-ios"
     private static let reportEmail = "riynkkazis@gmail.com"
 
