@@ -14,7 +14,7 @@ import UIKit
 @MainActor
 final class StarPrompt: ObservableObject {
     static let shared = StarPrompt()
-    static let repo = "https://github.com/rajendra7169/alya-ios"
+    static let repo = "https://github.com/riynkkazis/alya-ios"
 
     /// Days after a version is first opened for each of its asks.
     static let askDays: [Double] = [10, 30]
@@ -133,7 +133,7 @@ final class UpdatePrompt: ObservableObject {
     func check() async -> Bool {
         guard !checked else { return offer != nil }
         checked = true
-        guard let url = URL(string: "https://api.github.com/repos/rajendra7169/alya-ios/releases/latest") else { return false }
+        guard let url = URL(string: "https://api.github.com/repos/riynkkazis/alya-ios/releases/latest") else { return false }
         var request = URLRequest(url: url, timeoutInterval: 10)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         guard let (data, response) = try? await URLSession.shared.data(for: request),
