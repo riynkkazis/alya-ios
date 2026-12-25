@@ -34,15 +34,12 @@ jobs:
 
       - name: Fetch every branch and tag
         shell: bash
-        run: |
-          git fetch origin '+refs/heads/*:refs/heads/*' --force --tags
+        run: git fetch origin '+refs/heads/*:refs/heads/*' --force --tags
 
-      - name: Rewrite repository identity in history, paths, and text files
+      - name: Rewrite all historical file paths, contents, and commit messages
         shell: bash
         run: |
-          cat > "$RUNNER_TEMP/rewrite_callbacks.py" <<'PY'
-          import os
-
+          cat > "$RUNNER_TEMP/filename-callback.py" <<'PY'
           replacements = [
               (b"com.github.rajendra7169", b"com.github.riynkkazis"),
               (b"com.blazify.desktop.MainKt", b"app.riynkk.desktop.MainKt"),
@@ -61,57 +58,91 @@ jobs:
               (b"blaze", b"rym"),
               (b"com.rajendra", b"app.riynkk"),
           ]
+          for old, new in replacements:
+              filename = filename.replace(old, new)
+          return filename
+          PY
 
-          def replace_identity(data):
-              for old, new in replacements:
-                  data = data.replace(old, new)
-              return data
+          cat > "$RUNNER_TEMP/message-callback.py" <<'PY'
+          replacements = [
+              (b"com.github.rajendra7169", b"com.github.riynkkazis"),
+              (b"com.blazify.desktop.MainKt", b"app.riynkk.desktop.MainKt"),
+              (b"com.rajendra.blazifyplayer", b"app.riynkk.alyaplayer"),
+              (b"com.blazify.music", b"app.riynkk.alya"),
+              (b"rajendrapandey199971@gmail.com", b"riynkkazis@gmail.com"),
+              (b"Rajendra Pandey", b"Riyank Azis"),
+              (b"BlazifyExtractor", b"AlyaExtractor"),
+              (b"BLAZIFYEXTRACTOR", b"ALYAEXTRACTOR"),
+              (b"blazifyextractor", b"alyaextractor"),
+              (b"Blazify", b"Alya"),
+              (b"BLAZIFY", b"ALYA"),
+              (b"blazify", b"alya"),
+              (b"BLAZE", b"RYM"),
+              (b"Blaze", b"rym"),
+              (b"blaze", b"rym"),
+              (b"com.rajendra", b"app.riynkk"),
+          ]
+          for old, new in replacements:
+              message = message.replace(old, new)
+          return message
+          PY
 
-          def filename_callback(filename):
-              return replace_identity(filename)
-
-          def message_callback(message):
-              return replace_identity(message)
-
-          def file_info_callback(filename, mode, blob_id):
-              base = os.path.basename(filename).lower()
-              protected = (b"license", b"copying", b"notice", b"third_party",
-                           b"third-party", b"authors", b"copyright")
-              if any(base.startswith(prefix) for prefix in protected):
-                  return filename, mode, blob_id
-
-              contents = value.get_contents_by_identifier(blob_id)
-              if b"\\x00" in contents:
-                  return filename, mode, blob_id
-              try:
-                  contents.decode("utf-8")
-              except UnicodeDecodeError:
-                  return filename, mode, blob_id
-
-              # Keep explicit copyright/SPDX attribution lines unchanged.
-              output = []
-              for line in contents.splitlines(keepends=True):
-                  lowered = line.lower()
-                  if (b"copyright" in lowered or b"spdx-" in lowered
-                          or b"all rights reserved" in lowered):
-                      output.append(line)
-                  else:
-                      output.append(replace_identity(line))
-              rewritten = b"".join(output)
-              if rewritten == contents:
-                  return filename, mode, blob_id
-              return filename, mode, value.insert_file_with_contents(rewritten)
+          cat > "$RUNNER_TEMP/file-info-callback.py" <<'PY'
+          import os
+          replacements = [
+              (b"com.github.rajendra7169", b"com.github.riynkkazis"),
+              (b"com.blazify.desktop.MainKt", b"app.riynkk.desktop.MainKt"),
+              (b"com.rajendra.blazifyplayer", b"app.riynkk.alyaplayer"),
+              (b"com.blazify.music", b"app.riynkk.alya"),
+              (b"rajendrapandey199971@gmail.com", b"riynkkazis@gmail.com"),
+              (b"Rajendra Pandey", b"Riyank Azis"),
+              (b"BlazifyExtractor", b"AlyaExtractor"),
+              (b"BLAZIFYEXTRACTOR", b"ALYAEXTRACTOR"),
+              (b"blazifyextractor", b"alyaextractor"),
+              (b"Blazify", b"Alya"),
+              (b"BLAZIFY", b"ALYA"),
+              (b"blazify", b"alya"),
+              (b"BLAZE", b"RYM"),
+              (b"Blaze", b"rym"),
+              (b"blaze", b"rym"),
+              (b"com.rajendra", b"app.riynkk"),
+          ]
+          protected = (b"license", b"copying", b"notice", b"third_party",
+                       b"third-party", b"authors", b"copyright")
+          if any(os.path.basename(filename).lower().startswith(x) for x in protected):
+              return filename, mode, blob_id
+          contents = value.get_contents_by_identifier(blob_id)
+          if b"\x00" in contents:
+              return filename, mode, blob_id
+          try:
+              contents.decode("utf-8")
+          except UnicodeDecodeError:
+              return filename, mode, blob_id
+          output = []
+          for line in contents.splitlines(keepends=True):
+              lowered = line.lower()
+              if (b"copyright" in lowered or b"spdx-" in lowered
+                      or b"all rights reserved" in lowered):
+                  output.append(line)
+              else:
+                  for old, new in replacements:
+                      line = line.replace(old, new)
+                  output.append(line)
+          rewritten = b"".join(output)
+          if rewritten == contents:
+              return filename, mode, blob_id
+          return filename, mode, value.insert_file_with_contents(rewritten)
           PY
 
           git filter-repo --force \
-            --filename-callback "$(sed -n '/^          def filename_callback/,/^          def message_callback/p' "$RUNNER_TEMP/rewrite_callbacks.py" | sed '$d' | sed '1d')" \
-            --message-callback "$(sed -n '/^          def message_callback/,/^          def file_info_callback/p' "$RUNNER_TEMP/rewrite_callbacks.py" | sed '$d' | sed '1d')" \
-            --file-info-callback "$(sed -n '/^          def file_info_callback/,$p' "$RUNNER_TEMP/rewrite_callbacks.py" | sed '1d')"
+            --filename-callback "$(cat "$RUNNER_TEMP/filename-callback.py")" \
+            --message-callback "$(cat "$RUNNER_TEMP/message-callback.py")" \
+            --file-info-callback "$(cat "$RUNNER_TEMP/file-info-callback.py")"
 
-      - name: Push rewritten branches and tags
-        shell: bash
+      - name: Force-push rewritten branches and tags
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
           git remote remove origin || true
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
