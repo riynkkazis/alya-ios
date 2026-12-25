@@ -47,30 +47,6 @@ jobs:
       - name: Rewrite all historical file paths, contents, and commit messages
         shell: bash
         run: |
-          cat > "$RUNNER_TEMP/filename-callback.py" <<'PY'
-          replacements = [
-              (b"com.github.rajendra7169", b"com.github.riynkkazis"),
-              (b"com.blazify.desktop.MainKt", b"app.riynkk.desktop.MainKt"),
-              (b"com.rajendra.blazifyplayer", b"app.riynkk.alyaplayer"),
-              (b"com.blazify.music", b"app.riynkk.alya"),
-              (b"rajendrapandey199971@gmail.com", b"riynkkazis@gmail.com"),
-              (b"Rajendra Pandey", b"Riyank Azis"),
-              (b"BlazifyExtractor", b"AlyaExtractor"),
-              (b"BLAZIFYEXTRACTOR", b"ALYAEXTRACTOR"),
-              (b"blazifyextractor", b"alyaextractor"),
-              (b"Blazify", b"Alya"),
-              (b"BLAZIFY", b"ALYA"),
-              (b"blazify", b"alya"),
-              (b"BLAZE", b"RYM"),
-              (b"Blaze", b"rym"),
-              (b"blaze", b"rym"),
-              (b"com.rajendra", b"app.riynkk"),
-          ]
-          for old, new in replacements:
-              filename = filename.replace(old, new)
-          return filename
-          PY
-
           cat > "$RUNNER_TEMP/message-callback.py" <<'PY'
           replacements = [
               (b"com.github.rajendra7169", b"com.github.riynkkazis"),
@@ -115,9 +91,12 @@ jobs:
               (b"blaze", b"rym"),
               (b"com.rajendra", b"app.riynkk"),
           ]
+          original_filename = filename
+          for old, new in replacements:
+              filename = filename.replace(old, new)
           protected = (b"license", b"copying", b"notice", b"third_party",
                        b"third-party", b"authors", b"copyright")
-          if any(os.path.basename(filename).lower().startswith(x) for x in protected):
+          if any(os.path.basename(original_filename).lower().startswith(x) for x in protected):
               return filename, mode, blob_id
           contents = value.get_contents_by_identifier(blob_id)
           if b"\x00" in contents:
@@ -143,7 +122,6 @@ jobs:
           PY
 
           git filter-repo --force \
-            --filename-callback "$(cat "$RUNNER_TEMP/filename-callback.py")" \
             --message-callback "$(cat "$RUNNER_TEMP/message-callback.py")" \
             --file-info-callback "$(cat "$RUNNER_TEMP/file-info-callback.py")"
 
