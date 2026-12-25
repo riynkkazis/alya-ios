@@ -25,6 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          fetch-tags: true
           persist-credentials: true
 
       - name: Install git-filter-repo
@@ -32,9 +33,16 @@ jobs:
           python -m pip install --user git-filter-repo
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Fetch every branch and tag
+      - name: Create local refs for every remote branch
         shell: bash
-        run: git fetch origin '+refs/heads/*:refs/heads/*' --force --tags
+        run: |
+          while IFS= read -r ref; do
+            branch="${ref#refs/remotes/origin/}"
+            [ "$branch" = "HEAD" ] && continue
+            if ! git show-ref --verify --quiet "refs/heads/$branch"; then
+              git branch "$branch" "$ref"
+            fi
+          done < <(git for-each-ref --format='%(refname)' refs/remotes/origin)
 
       - name: Rewrite all historical file paths, contents, and commit messages
         shell: bash
