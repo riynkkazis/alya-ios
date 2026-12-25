@@ -138,7 +138,7 @@ SideStore says **Developer Mode Required** until this is on:
 
 ## Step 10 · Download Alya
 
-1. In Safari, open **[github.com/rajendra7169/alya-ios/releases](https://github.com/rajendra7169/alya-ios/releases/latest)**.
+1. In Safari, open **[github.com/riynkkazis/alya-ios/releases](https://github.com/riynkkazis/alya-ios/releases/latest)**.
 2. Under the latest release, open **Assets** and tap **`Alya.ipa`**, then **Download**.
 3. It's saved to **Files › Downloads**.
 
@@ -236,4 +236,4 @@ Close Alya and open it again. If 3 days have passed, **VPN** shows at the top fo
 | The automation never runs | Shortcuts › Automation: check it's still there and **Automation** is on |
 | "Maximum number of apps" | The free account allows 3 apps including SideStore. Remove one in SideStore › My Apps |
 
-Still stuck? **[Open an issue](https://github.com/rajendra7169/alya-ios/issues)** and say which step it is.
+Still stuck? **[Open an issue](https://github.com/riynkkazis/alya-ios/issues)** and say which step it is.
