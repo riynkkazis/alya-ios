@@ -11,7 +11,7 @@ enum PlaylistLink {
     /// Songs past this are left out: the link, and the square that holds it, have their limits.
     static let maxSongs = 150
 
-    private static let site = "https://rajendra7169.github.io/alya/playlist"
+    private static let site = "https://riynkkazis.github.io/alya/playlist"
 
     struct Shared: Equatable {
         let name: String
