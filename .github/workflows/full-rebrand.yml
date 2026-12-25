@@ -98,8 +98,11 @@ jobs:
                        b"third-party", b"authors", b"copyright")
           if any(os.path.basename(original_filename).lower().startswith(x) for x in protected):
               return filename, mode, blob_id
+          cache_key = (b"alya-full-rebrand", blob_id)
+          if cache_key in value.data:
+              return filename, mode, value.data[cache_key]
           contents = value.get_contents_by_identifier(blob_id)
-          if b"\x00" in contents:
+          if value.is_binary(contents):
               return filename, mode, blob_id
           try:
               contents.decode("utf-8")
@@ -118,8 +121,43 @@ jobs:
           rewritten = b"".join(output)
           if rewritten == contents:
               return filename, mode, blob_id
-          return filename, mode, value.insert_file_with_contents(rewritten)
+          new_blob_id = value.insert_file_with_contents(rewritten)
+          value.data[cache_key] = new_blob_id
+          return filename, mode, new_blob_id
           PY
+
+          # Run the callbacks on a disposable repository before touching real history.
+          (
+            test_repo="$RUNNER_TEMP/rebrand-selftest"
+            rm -rf "$test_repo"
+            mkdir -p "$test_repo"
+            cd "$test_repo"
+            git init -b main
+            git config user.name "Original Author"
+            git config user.email "author@example.invalid"
+            mkdir -p "Blazify"
+            printf 'Blazify Blaze com.blazify.music\n' > "Blazify/Blazify.txt"
+            printf 'Blazify\nSPDX-License-Identifier: MIT\n' > "Blazify/NOTICE-Blazify"
+            printf '\000Blazify' > "binary.bin"
+            git add .
+            git commit -m "Blazify identity test"
+            git branch beta
+            git tag v1
+
+            git filter-repo --force \
+              --message-callback "$(cat "$RUNNER_TEMP/message-callback.py")" \
+              --file-info-callback "$(cat "$RUNNER_TEMP/file-info-callback.py")"
+
+            test -f "Alya/Alya.txt"
+            grep -q 'Alya rym app.riynkk.alya' "Alya/Alya.txt"
+            git show HEAD:"Alya/NOTICE-Alya" | grep -q 'Blazify'
+            git show HEAD:binary.bin | grep -a -q 'Blazify'
+            test "$(git log -1 --format=%an)" = "Original Author"
+            git show-ref --verify --quiet refs/heads/beta
+            git show-ref --verify --quiet refs/tags/v1
+            echo "Preflight passed: paths, contents, messages, protected files, author, branch and tag."
+          )
+          cd "$GITHUB_WORKSPACE"
 
           git filter-repo --force \
             --message-callback "$(cat "$RUNNER_TEMP/message-callback.py")" \
