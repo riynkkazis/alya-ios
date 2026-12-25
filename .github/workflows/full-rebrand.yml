@@ -92,6 +92,10 @@ jobs:
               (b"com.rajendra", b"app.riynkk"),
           ]
           original_filename = filename
+          # GITHUB_TOKEN cannot push changes under .github/workflows.
+          # Keep workflow files and their paths byte-for-byte unchanged.
+          if original_filename.startswith(b".github/workflows/"):
+              return filename, mode, blob_id
           for old, new in replacements:
               filename = filename.replace(old, new)
           protected = (b"license", b"copying", b"notice", b"third_party",
@@ -136,6 +140,8 @@ jobs:
             git config user.name "Original Author"
             git config user.email "author@example.invalid"
             mkdir -p "Blazify"
+            mkdir -p ".github/workflows"
+            printf 'Blazify workflow should remain unchanged\\n' > ".github/workflows/keep.yml"
             printf 'Blazify Blaze com.blazify.music\n' > "Blazify/Blazify.txt"
             printf 'Blazify\nSPDX-License-Identifier: MIT\n' > "Blazify/NOTICE-Blazify"
             printf '\000Blazify' > "binary.bin"
@@ -149,6 +155,8 @@ jobs:
               --file-info-callback "$(cat "$RUNNER_TEMP/file-info-callback.py")"
 
             test -f "Alya/Alya.txt"
+            test -f ".github/workflows/keep.yml"
+            git show HEAD:.github/workflows/keep.yml | grep -q 'Blazify workflow should remain unchanged'
             grep -q 'Alya rym app.riynkk.alya' "Alya/Alya.txt"
             git show HEAD:"Alya/NOTICE-Alya" | grep -q 'Blazify'
             git show HEAD:binary.bin | grep -a -q 'Blazify'
