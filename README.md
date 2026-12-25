@@ -203,6 +203,6 @@ the Android and desktop builds of Alya, but none of their code.
 
 Made with ❤️ by **Riyank Azis** in Kathmandu, Nepal
 
-[Website](https://www.rajendrapandey.info.np/) · [GitHub](https://github.com/riynkkazis) · [Instagram](https://www.instagram.com/raja.indra7169)
+[Website](https://www.riynkkazis.github.io/alya/) · [GitHub](https://github.com/riynkkazis) · [Instagram](https://www.instagram.com/riynkk_)
 
 </div>
