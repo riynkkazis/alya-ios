@@ -15,7 +15,7 @@ enum Changelog {
     /// The repo is private today, so this returns nothing yet; the page shows
     /// its empty state. Flip the repo public and the notes appear — no code
     /// change needed.
-    static let repo = "rajendra7169/alya-ios"
+    static let repo = "riynkkazis/alya-ios"
     static var releasesURL: URL { URL(string: "https://github.com/\(repo)/releases")! }
 
     static func releases() async -> [ReleaseInfo] {
