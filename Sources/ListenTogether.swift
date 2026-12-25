@@ -88,7 +88,7 @@ final class ListenTogether: ObservableObject {
 
     /// The page an invite opens; Alya on Android catches it and joins the room.
     static func inviteLink(_ code: String) -> String {
-        "https://rajendra7169.github.io/alya/listen?code=\(code)"
+        "https://riynkkazis.github.io/alya/listen?code=\(code)"
     }
 
     /// A room code out of pasted text: from an invite link, or a bare 8-letter code.
